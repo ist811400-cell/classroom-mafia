@@ -81,6 +81,31 @@ input:disabled { opacity: .55; }
 .hint, .gc-hint { color: var(--muted); font-size: .9rem; margin: 6px 0 0; }
 .muted { color: var(--muted); }
 
+/* Phosphor 아이콘: 글자 크기와 색을 그대로 따라감 */
+.ph { width: 1.15em; height: 1.15em; flex-shrink: 0; vertical-align: -0.18em; }
+.with-icon { display: inline-flex; align-items: center; gap: .38em; }
+.with-icon > .ph { vertical-align: 0; }
+.icon-btn .ph { width: 22px; height: 22px; }
+.icon-btn { display: inline-grid; place-items: center; }
+.claim-btn .ce .ph { width: 26px; height: 26px; }
+.claim-btn .ce { line-height: 0; margin-bottom: 2px; }
+.fx-icon .ph { width: 110px; height: 110px; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .35)); }
+.fx-saved .fx-icon { color: #7EE2A8; }
+.fx-calm .fx-icon { color: #FFE08A; }
+.fx-end.mafia .fx-icon { color: #FF8A8A; }
+.fx-end.citizen .fx-icon { color: #FFE08A; }
+.pw-icon .ph { width: 30px; height: 30px; }
+.pw-cost .ph { color: var(--gold); }
+.gc-title .ph { color: var(--accent); }
+.banner-title .with-icon { display: inline; }
+.banner-title .ph { color: var(--accent); width: 1.05em; height: 1.05em; vertical-align: -0.14em; margin-right: .3em; }
+.whisper .ph { width: 1.2em; height: 1.2em; }
+.pred-picks { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.pred-picks .hit .ph { color: var(--good); }
+.pred-picks .miss .ph { color: var(--bad); }
+.msg.system .with-icon { justify-content: center; }
+.msg.system .ph { color: var(--accent); }
+
 /* 스티커처럼 눌리는 버튼 */
 .btn {
   font-family: var(--font-display); font-size: 1rem; color: var(--text);
@@ -530,6 +555,34 @@ body:not(.is-dead) .peek-list li.good { color: var(--good); }
 .tl-bar i { display: block; height: 100%; background: var(--gold); }
 .tally small { opacity: .8; }
 
+/* ───────── 일러스트 (Icons8 Ouch! Cherry) ─────────
+   그림마다 비율이 달라서, 상자 높이를 정해 두고 그 안에 맞춰 넣음 */
+.art { display: grid; place-items: center; overflow: hidden; }
+.art img { width: auto; max-width: 100%; object-fit: contain; display: block; }
+.join-art { height: 170px; margin: -4px 0 6px; }
+.join-art img { height: 170px; }
+/* 어두운 화면 위에서도 잘 보이도록 밝은 카드 위에 올림 */
+.fx-art, .splash-card .art {
+  height: 200px; width: min(260px, 70vw); background: #FFFDF6; border: 4px solid #22304A; border-radius: 28px;
+  padding: 10px; box-shadow: 0 6px 0 #22304A; animation: pop-in .35s cubic-bezier(.3, 1.6, .5, 1);
+}
+/* 일부 SVG는 크기 정보가 없어 작게 그려지므로, 높이를 직접 정해 줌 */
+.fx-art img, .splash-card .art img { height: 176px; }
+.wb-art { height: 140px; margin-bottom: 6px; }
+.wb-art img { height: 140px; }
+.splash {
+  position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; cursor: pointer;
+  animation: fade-in .25s ease-out;
+}
+.splash-day { background: rgba(124, 200, 242, .88); }
+.splash-night { background: rgba(14, 20, 51, .9); }
+.splash-card { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 20px; }
+.splash-title { font-family: var(--font-display); font-size: 2.6rem; line-height: 1.1; color: #22304A; animation: fade-in .4s .2s both; }
+.splash-sub { font-family: var(--font-display); font-size: 1.2rem; color: #22304A; opacity: .85; animation: fade-in .4s .35s both; }
+.splash-night .splash-title, .splash-night .splash-sub { color: #FFE08A; }
+.credit { font-size: .78rem; color: var(--muted); margin: 10px 0 0; text-align: center; }
+.credit a { color: inherit; }
+
 /* ───────── 아래 창 / 알림 ───────── */
 .sheet { position: fixed; inset: 0; z-index: 90; background: rgba(10, 14, 34, .5); display: flex; align-items: flex-end; justify-content: center; }
 .sheet-body {
@@ -615,6 +668,10 @@ body.teacher.phase-night .role-txt.role-doctor { color: #8CC4FF; }
 body.teacher.phase-night .role-txt.role-police { color: #C2B0FF; }
 body.teacher.phase-night .role-txt.role-citizen { color: #7EE2A8; }
 .mismatch { background: #FFE3E3; color: #9B1C1F; border-radius: 6px; padding: 0 4px; }
+.ptable td.offline .ph { color: var(--bad); }
+.muted-tag { margin-left: 6px; color: var(--bad); font-weight: 700; }
+.t-bar .btn .ph, .p-actions .btn .ph { width: 1em; height: 1em; }
+.t-card h2 .ph, .chat-cols h3 .ph, details summary .ph { color: var(--accent); }
 .p-actions { display: flex; gap: 4px; }
 .p-actions .btn { box-shadow: 0 2px 0 var(--outline); padding: 1px 8px; font-size: .82rem; border-width: 2px; }
 .live-board { display: grid; gap: 8px; }

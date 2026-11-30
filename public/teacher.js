@@ -1,5 +1,10 @@
 (() => {
-  const { ROLE, CLAIM, PHASE, el, fmtTime, toast, store, resultText, tallyNodes } = window.M;
+  const { ROLE, CLAIM, PHASE, el, ic, sysLine, fmtTime, toast, store, resultText, tallyNodes } = window.M;
+  document.querySelectorAll('[data-icon]').forEach((node) => {
+    node.classList.add('with-icon');
+    node.insertAdjacentHTML('afterbegin', Icon.svg(node.dataset.icon));
+  });
+  const setBtn = (id, icon, text) => $(id).replaceChildren(ic(icon, text));
   const $ = (id) => document.getElementById(id);
   const socket = io();
   const LS = localStorage;
@@ -44,11 +49,11 @@
     const t = info.tunnel;
     if (t.status === 'on' && info.internet) {
       nodes.push(el('div', { class: 'join-url big-url' }, info.shortInternet));
-      nodes.push(el('div', { class: 'hint' }, t.fixed ? '🌐 인터넷 주소예요. 와이파이·유선 상관없이 접속돼요.' : '🌐 인터넷 주소예요. 서버를 다시 켜면 주소가 바뀌어요.'));
+      nodes.push(el('div', { class: 'hint' }, t.fixed ? '인터넷 주소예요. 와이파이·유선 상관없이 접속돼요.' : '인터넷 주소예요. 서버를 다시 켜면 주소가 바뀌어요.'));
     } else if (t.status === 'starting' || t.status === 'connecting') {
-      nodes.push(el('div', { class: 'warn-box' }, '🌐 학생용 인터넷 주소를 만드는 중이에요… (10~30초)'));
+      nodes.push(el('div', { class: 'warn-box' }, ic('hourglass', '학생용 인터넷 주소를 만드는 중이에요… (10~30초)')));
     } else if (t.status === 'error') {
-      nodes.push(el('div', { class: 'warn-box' }, `⚠ ${t.error}`));
+      nodes.push(el('div', { class: 'warn-box' }, ic('warning', t.error)));
     }
     if (info.lan.length) {
       const lanList = info.lan.map((u) => el('div', { class: 'hint' }, `${u.url}  (${u.name})`));
@@ -108,7 +113,7 @@
 
   function applyHide() {
     document.body.classList.toggle('hide-roles', hideRoles);
-    $('hideRolesBtn').textContent = hideRoles ? '👀 직업 보이기' : '🙈 직업 가리기';
+    setBtn('hideRolesBtn', hideRoles ? 'eye' : 'eye-slash', hideRoles ? '직업 보이기' : '직업 가리기');
   }
   $('hideRolesBtn').addEventListener('click', () => {
     hideRoles = !hideRoles;
@@ -171,7 +176,7 @@
       box.textContent = (t.paused ? '⏸ ' : '') + fmtTime(t.remaining);
       box.classList.toggle('warn', !t.paused && t.remaining <= 10);
     }
-    $('pauseBtn').textContent = t.paused ? '▶ 다시 시작' : '⏸ 일시정지';
+    setBtn('pauseBtn', t.paused ? 'play' : 'pause', t.paused ? '다시 시작' : '일시정지');
   }
 
   const recommendMafia = (n) => (n <= 7 ? 1 : n <= 10 ? 2 : n <= 13 ? 3 : 4);
@@ -184,7 +189,7 @@
     renderTimer();
     const p = playing();
     $('startBtn').classList.toggle('hidden', p);
-    $('startBtn').textContent = s.phase === 'end' ? '▶ 같은 인원으로 새 게임' : '▶ 게임 시작';
+    setBtn('startBtn', 'play', s.phase === 'end' ? '같은 인원으로 새 게임' : '게임 시작');
     for (const id of ['nextBtn', 'plusBtn', 'minusBtn', 'pauseBtn']) $(id).classList.toggle('hidden', !p);
     $('restartBtn').classList.toggle('hidden', s.phase === 'lobby');
     if (p) $('startError').textContent = '';
@@ -205,12 +210,12 @@
       voteResult: '학생 화면에 처형 연출이 나오는 중이에요.',
       night: '마피아가 모두 같은 사람을 고르고 의사·경찰이 고르면 5초 뒤 아침이 돼요.',
       morning: '학생 화면에 아침 연출이 나오는 중이에요.',
-      end: `${s.winner === 'mafia' ? '🔪 마피아' : '🎉 시민'} 팀 승리!`,
+      end: `${s.winner === 'mafia' ? '마피아' : '시민'} 팀 승리!`,
     };
     $('boardTitle').textContent = s.phase === 'lobby' || s.phase === 'end' ? PHASE[s.phase] : `${s.day}일차 ${PHASE[s.phase]}`;
     $('boardHelp').textContent = help[s.phase] || '';
     const nodes = [];
-    const box = (label, value, sub) => el('div', {}, el('small', {}, label), value || '—', sub ? el('small', {}, sub) : null);
+    const box = (label, value, sub) => el('div', {}, el('small', {}, Array.isArray(label) ? ic(...label) : label), value || '—', sub ? el('small', {}, sub) : null);
     if (s.phase === 'lobby') {
       const n = s.players.length;
       nodes.push(el('div', { class: 'night-box' },
@@ -231,9 +236,9 @@
     } else if (s.phase === 'night') {
       const mafiaPicks = s.players.filter((p) => p.role === 'mafia' && p.alive).map((p) => `${p.name}→${p.night || '…'}`).join(', ');
       nodes.push(el('div', { class: 'night-box secret' },
-        box('🔪 마피아 대상', s.night.decision, s.night.unanimous ? '모두 같은 사람 ✔' : '의견이 달라요'),
-        box('💉 의사 보호', s.night.doctor.join(', ') || (s.settings.doctor ? '고르는 중' : '없음')),
-        box('🚓 경찰 조사', s.night.police.join(', ') || (s.settings.police ? '고르는 중' : '없음'))));
+        box(['knife', '마피아 대상'], s.night.decision, s.night.unanimous ? '모두 같은 사람을 골랐어요' : '의견이 달라요'),
+        box(['syringe', '의사 보호'], s.night.doctor.join(', ') || (s.settings.doctor ? '고르는 중' : '없음')),
+        box(['police-car', '경찰 조사'], s.night.police.join(', ') || (s.settings.police ? '고르는 중' : '없음'))));
       nodes.push(el('p', { class: 'hint secret' }, `마피아 선택: ${mafiaPicks || '없음'}`));
     } else if ((s.phase === 'voteResult' || s.phase === 'morning') && s.lastResult) {
       nodes.push(el('div', { class: 'join-url' }, resultText(s.lastResult)));
@@ -247,7 +252,8 @@
         box('유령', `${s.players.length - alive.length}명`)));
     } else if (s.phase === 'end' && s.predictions.length) {
       nodes.push(el('ul', { class: 'pred-list' }, s.predictions.map((r) =>
-        el('li', {}, el('b', {}, `🔮 ${r.name}`), el('span', {}, `${r.picks.map((x) => (x.correct ? '✅' : '❌') + x.name).join(' ')} · ${r.correct}명 적중`)))));
+        el('li', {}, el('b', {}, ic('crosshair', r.name)), el('span', { class: 'pred-picks' },
+          ...r.picks.map((x) => ic(x.correct ? 'check' : 'x', x.name, x.correct ? 'hit' : 'miss')), el('small', {}, `${r.correct}명 적중`))))));
     }
     $('board').replaceChildren(...nodes);
   }
@@ -292,24 +298,27 @@
     $('playerRows').replaceChildren(...(s.players.length ? s.players.map((p) => {
       const role = p.role ? ROLE[p.role] : null;
       let action = '';
-      if (s.phase === 'vote') action = p.alive ? p.vote || '…' : p.ghostVote ? `👻 ${p.ghostVote}` : '';
+      if (s.phase === 'vote') action = p.alive ? p.vote || '…' : p.ghostVote ? ic('ghost', p.ghostVote) : '';
       else if (s.phase === 'night') action = p.alive ? p.night || '…' : '';
-      else if (p.policeResults.length) action = p.policeResults.map((r) => `${r.name}${r.isMafia ? '🔪' : '✅'}`).join(' ');
+      else if (p.policeResults.length) action = el('span', { class: 'pred-picks' }, ...p.policeResults.map((r) => ic(r.isMafia ? 'knife' : 'check', r.name, r.isMafia ? 'miss' : 'hit')));
       const lied = p.claim && p.claim !== 'secret' && p.role && p.claim !== p.role;
-      const ghost = !p.alive && started ? `⚡${p.energy}${p.ghostPeeks.length ? ` 🔮${p.ghostPeeks.map((g) => g.name).join(',')}` : ''}` : '';
+      const ghost = !p.alive && started
+        ? el('span', { class: 'pred-picks' }, ic('lightning', String(p.energy)), p.ghostPeeks.length ? ic('eye', p.ghostPeeks.map((g) => g.name).join(',')) : null)
+        : '';
+      const status = started ? (p.alive ? ic(p.connected ? 'wifi-high' : 'wifi-slash', '생존') : ic('ghost', '유령')) : ic(p.connected ? 'wifi-high' : 'wifi-slash', '대기');
       return el('tr', { class: p.alive ? '' : 'dead' },
         el('td', {}, el('span', { class: 'p-name' }, el('span', { html: Avatar.svg(p.avatar, { ghost: !p.alive && started }) }), el('b', {}, p.name))),
-        el('td', {}, `${p.connected ? '🟢' : '📴'} ${started ? (p.alive ? '생존' : '👻') : '대기'}${p.mutedFor ? ` 🔇${p.mutedFor}초` : ''}`),
-        el('td', { class: `secret role-txt ${role ? 'role-' + p.role : ''}` }, role ? `${role.emoji} ${role.name}` : '-'),
-        el('td', {}, p.claim ? el('span', { class: lied ? 'mismatch secret' : '' }, `${CLAIM[p.claim].emoji} ${CLAIM[p.claim].name}`) : '', p.introLine ? el('small', { class: 'muted' }, ` ${p.introLine}`) : null),
+        el('td', { class: p.connected ? '' : 'offline' }, status, p.mutedFor ? ic('chat-circle-slash', `${p.mutedFor}초`, 'muted-tag') : null),
+        el('td', { class: `secret role-txt ${role ? 'role-' + p.role : ''}` }, role ? ic(role.icon, role.name) : '-'),
+        el('td', {}, p.claim ? ic(CLAIM[p.claim].icon, CLAIM[p.claim].name, lied ? 'mismatch secret' : '') : '', p.introLine ? el('small', { class: 'muted' }, ` ${p.introLine}`) : null),
         el('td', { class: s.phase === 'vote' ? '' : 'secret' }, action),
         el('td', { class: 'secret' }, ghost),
         el('td', {}, p.prediction.join(', ')),
         el('td', {}, el('span', { class: 'p-actions' },
           p.mutedFor
-            ? el('button', { class: 'btn', type: 'button', onclick: () => socket.emit('host:mute', { id: p.id, sec: 0 }) }, '채팅 풀기')
-            : el('button', { class: 'btn', type: 'button', onclick: () => socket.emit('host:mute', { id: p.id, sec: 60 }) }, '채팅 1분 금지'),
-          el('button', { class: 'btn', type: 'button', onclick: () => { if (confirm(`${p.name} 학생을 내보낼까요? 이 기기에서는 같은 방에 다시 들어올 수 없어요.`)) socket.emit('host:kick', { id: p.id }); } }, '내보내기'))));
+            ? el('button', { class: 'btn', type: 'button', onclick: () => socket.emit('host:mute', { id: p.id, sec: 0 }) }, ic('chat-circle', '채팅 풀기'))
+            : el('button', { class: 'btn', type: 'button', onclick: () => socket.emit('host:mute', { id: p.id, sec: 60 }) }, ic('chat-circle-slash', '채팅 1분 금지')),
+          el('button', { class: 'btn', type: 'button', onclick: () => { if (confirm(`${p.name} 학생을 내보낼까요? 이 기기에서는 같은 방에 다시 들어올 수 없어요.`)) socket.emit('host:kick', { id: p.id }); } }, ic('sign-out', '내보내기')))));
     }) : [el('tr', {}, el('td', { colspan: '8', class: 'muted' }, '아직 들어온 학생이 없어요.'))]));
   }
 
@@ -321,9 +330,9 @@
       lastChatKeys[ch] = key;
       const log = $(id);
       log.replaceChildren(...msgs.slice(-150).map((m) => {
-        if (m.system) return el('div', { class: 'msg system' }, m.text);
-        if (m.host) return el('div', { class: 'msg host' }, el('b', {}, '📢 사회자'), m.text);
-        if (m.ghost) return el('div', { class: 'msg whisper-msg' }, el('b', {}, '👻 속삭임'), m.text);
+        if (m.system) return el('div', { class: 'msg system' }, sysLine(m.text));
+        if (m.host) return el('div', { class: 'msg host' }, el('b', {}, ic('megaphone', '사회자')), m.text);
+        if (m.ghost) return el('div', { class: 'msg whisper-msg' }, el('b', {}, ic('ghost', '속삭임')), m.text);
         return el('div', { class: 'msg' }, el('span', {}, el('b', {}, `${m.name} `), m.emote ? `[${Emotes.label(m.emote)}]` : m.text));
       }));
       log.scrollTop = log.scrollHeight;

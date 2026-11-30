@@ -1,17 +1,17 @@
 // 학생 화면과 선생님 화면이 같이 쓰는 도구들
 window.M = (() => {
   const ROLE = {
-    mafia: { name: '마피아', emoji: '🔪', team: 'mafia', desc: '밤마다 동료 마피아와 함께 한 명을 골라 제거해요. 낮에는 정체를 숨기세요!' },
-    doctor: { name: '의사', emoji: '💉', team: 'citizen', desc: '밤마다 한 명을 지켜요. 마피아가 그 사람을 노리면 살아남아요. 나 자신도 지킬 수 있어요.' },
-    police: { name: '경찰', emoji: '🚓', team: 'citizen', desc: '밤마다 한 명을 조사해서 마피아인지 아닌지 알아내요.' },
-    citizen: { name: '시민', emoji: '🙂', team: 'citizen', desc: '특별한 능력은 없지만, 대화와 투표로 마피아를 찾아내요!' },
+    mafia: { name: '마피아', icon: 'knife', team: 'mafia', desc: '밤마다 동료 마피아와 함께 한 명을 골라 제거해요. 낮에는 정체를 숨기세요!' },
+    doctor: { name: '의사', icon: 'syringe', team: 'citizen', desc: '밤마다 한 명을 지켜요. 마피아가 그 사람을 노리면 살아남아요. 나 자신도 지킬 수 있어요.' },
+    police: { name: '경찰', icon: 'police-car', team: 'citizen', desc: '밤마다 한 명을 조사해서 마피아인지 아닌지 알아내요.' },
+    citizen: { name: '시민', icon: 'user', team: 'citizen', desc: '특별한 능력은 없지만, 대화와 투표로 마피아를 찾아내요!' },
   };
   const CLAIM = {
-    citizen: { name: '시민', emoji: '🙂' },
-    doctor: { name: '의사', emoji: '💉' },
-    police: { name: '경찰', emoji: '🚓' },
-    mafia: { name: '마피아', emoji: '🔪' },
-    secret: { name: '비밀', emoji: '🤫' },
+    citizen: { name: '시민', icon: 'user' },
+    doctor: { name: '의사', icon: 'syringe' },
+    police: { name: '경찰', icon: 'police-car' },
+    mafia: { name: '마피아', icon: 'knife' },
+    secret: { name: '비밀', icon: 'mask-happy' },
   };
   const PHASE = { lobby: '대기실', intro: '자기소개', day: '낮', vote: '투표', voteResult: '투표 결과', night: '밤', morning: '아침', end: '게임 끝' };
 
@@ -32,6 +32,25 @@ window.M = (() => {
       e.append(c instanceof Node ? c : document.createTextNode(String(c)));
     }
     return e;
+  }
+
+  // 아이콘 + 글자 (글자는 textContent로 넣어서 안전)
+  function ic(name, text, cls = '') {
+    const s = el('span', { class: `with-icon ${cls}`.trim(), html: window.Icon ? Icon.svg(name) : '' });
+    if (text !== undefined && text !== null && text !== '') s.append(document.createTextNode(String(text)));
+    return s;
+  }
+
+  // 서버가 보낸 안내 문장 앞의 이모지를 같은 모양의 아이콘으로 바꿔 줌
+  const SYS_ICON = [
+    ['☀️', 'sun'], ['🌙', 'moon'], ['🌅', 'sun-horizon'], ['🗳️', 'gavel'], ['⚖️', 'scales'], ['🙋', 'hand-waving'],
+    ['👻', 'ghost'], ['🔪', 'knife'], ['🎉', 'trophy'], ['📢', 'megaphone'],
+  ];
+  function sysLine(text) {
+    for (const [emo, name] of SYS_ICON) {
+      if (text.startsWith(emo)) return ic(name, text.slice(emo.length).trim());
+    }
+    return document.createTextNode(text);
   }
 
   function fmtTime(sec) {
@@ -78,11 +97,11 @@ window.M = (() => {
         el('span', { class: 'tl-name' }, label),
         el('span', { class: 'tl-bar' }, el('i', { style: `width:${(count / max) * 100}%` })),
         el('b', {}, `${count}표`), extra ? el('small', {}, extra) : null);
-    const rows = r.tally.map((t) => row(t.name, t.count, t.ghost ? `👻${t.ghost}` : ''));
+    const rows = r.tally.map((t) => row(t.name, t.count, t.ghost ? `유령표 ${t.ghost}` : ''));
     if (r.skip) rows.push(row('기권', r.skip));
     if (r.notVoted) rows.push(el('li', { class: 'muted' }, el('span', { class: 'tl-name' }, '투표 안 함'), el('span'), el('b', {}, `${r.notVoted}명`)));
     return rows.length ? el('ul', { class: 'tally' }, rows) : null;
   }
 
-  return { ROLE, CLAIM, PHASE, el, fmtTime, toast, store, resultText, tallyNodes };
+  return { ROLE, CLAIM, PHASE, el, ic, sysLine, fmtTime, toast, store, resultText, tallyNodes };
 })();

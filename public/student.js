@@ -1,5 +1,18 @@
 (() => {
-  const { ROLE, CLAIM, PHASE, el, fmtTime, toast, store, resultText, tallyNodes } = window.M;
+  const { ROLE, CLAIM, PHASE, el, ic, sysLine, fmtTime, toast, store, resultText, tallyNodes } = window.M;
+  const claimChip = (c, cls = 'claim-chip') => ic(CLAIM[c].icon, CLAIM[c].name, `${cls} claim-${c}`);
+  // Icons8 Ouch! 일러스트 (public/illustrations, 출처는 입장 화면과 끝 화면에 표시)
+  const ART = {
+    day: '망원경으로 누군가를 찾는 사람',
+    night: '촛불 아래 무서운 이야기',
+    saved: '의사가 할머니를 돌보는 모습',
+    calm: '강아지와 편히 쉬는 모습',
+    'win-citizen': '기뻐하는 사람',
+    'win-mafia': '돈 자루를 들고 달아나는 도둑',
+  };
+  const art = (name, cls = '') => el('div', { class: `art ${cls}`.trim() }, el('img', { src: `/illustrations/${name}.svg`, alt: ART[name] || '', decoding: 'async' }));
+  // 미리 받아 두기 (전환 장면이 늦게 뜨지 않도록)
+  Object.keys(ART).forEach((n) => { const i = new Image(); i.src = `/illustrations/${n}.svg`; });
   const $ = (id) => document.getElementById(id);
   const socket = io();
 
@@ -18,10 +31,16 @@
   const actors = new Map(); // id -> { el, key }
   const mafiaBubbles = new Map(); // mafiaId -> { emote, until }
 
+  // HTML에 data-icon이 붙은 곳 앞에 아이콘 넣기
+  document.querySelectorAll('[data-icon]').forEach((node) => {
+    node.classList.add('with-icon');
+    node.insertAdjacentHTML('afterbegin', Icon.svg(node.dataset.icon));
+  });
+
   // 소리는 사용자가 한 번 화면을 눌러야 켜짐 (브라우저 규칙)
   window.addEventListener('pointerdown', () => Sfx.unlock(), { capture: true });
   const soundBtn = $('soundBtn');
-  const paintSound = () => (soundBtn.textContent = Sfx.isEnabled() ? '🔊' : '🔇');
+  const paintSound = () => (soundBtn.innerHTML = Icon.svg(Sfx.isEnabled() ? 'speaker-high' : 'speaker-slash'));
   soundBtn.addEventListener('click', () => {
     Sfx.setEnabled(!Sfx.isEnabled());
     paintSound();
@@ -229,6 +248,9 @@
       if (s.phase === 'intro' || s.phase === 'day') Sfx.play.day();
       else if (s.phase === 'night') Sfx.play.night();
       else if (s.phase === 'vote') Sfx.play.vote();
+      if (s.phase === 'intro') showSplash('day', '자기소개 시간', '내 직업을 말해 볼까요? 거짓말해도 돼요!');
+      else if (s.phase === 'day') showSplash('day', `${s.day}일차 낮`, '누가 마피아일까요? 이야기해 보세요.');
+      else if (s.phase === 'night') showSplash('night', `${s.day}일차 밤`, '모두 화면을 가리고 조용히…');
     }
     if (isGhost()) chatTab = 'dead';
     else if (chatTab !== 'public') chatTab = 'public';
@@ -241,11 +263,13 @@
   // ───────────── 상단 안내 ─────────────
   function renderBanner(s) {
     let title = '';
+    let icon = '';
     let desc = '';
     const actions = [];
     const n = s.players.length;
     if (isGhost()) {
-      title = '👻 유령이 되었어요';
+      icon = 'ghost';
+      title = '유령이 되었어요';
       desc = ghostView === 'plaza'
         ? '광장을 구경하는 중이에요. 살아 있는 친구들에게는 내 말이 들리지 않아요.'
         : '놀이터에서 영혼 에너지를 모아 능력을 써 보세요. 유령 채팅은 유령끼리만 보여요.';
@@ -254,41 +278,49 @@
     } else {
       switch (s.phase) {
         case 'lobby':
+          icon = 'person-simple-walk';
           title = '광장에서 기다리는 중';
           desc = `빈 곳을 누르면 내 캐릭터가 걸어가요. 지금 ${n}명 (${s.settings.minPlayers}~${s.settings.maxPlayers}명)`;
           actions.push(el('button', { class: 'btn small', type: 'button', onclick: openAvatarEditor }, '캐릭터 바꾸기'));
           break;
         case 'intro':
-          title = '🙋 자기소개 시간';
+          icon = 'hand-waving';
+          title = '자기소개 시간';
           desc = '아래 버튼으로 내 직업을 말해 주세요. 거짓말해도 괜찮아요!';
           break;
         case 'day':
-          title = `☀️ ${s.day}일차 낮 · 대화의 시간`;
+          icon = 'sun';
+          title = `${s.day}일차 낮 · 대화의 시간`;
           desc = '누가 마피아일까요? 이야기하고 이모티콘으로 반응해 보세요.';
           break;
         case 'vote':
-          title = '🗳️ 누구를 처형할까요?';
+          icon = 'gavel';
+          title = '누구를 처형할까요?';
           desc = '한 명을 누르세요. 시간이 끝나기 전까지 바꿀 수 있어요.';
           break;
         case 'voteResult':
-          title = '⚖️ 투표 결과';
+          icon = 'scales';
+          title = '투표 결과';
           desc = resultText(s.lastResult);
           break;
         case 'night':
-          title = '🌙 밤 · 한 명을 고르세요';
+          icon = 'moon';
+          title = '밤 · 한 명을 고르세요';
           desc = '화면을 가리고 조용히 골라요.';
           break;
         case 'morning':
-          title = `🌅 ${s.day}일차 아침`;
+          icon = 'sun-horizon';
+          title = `${s.day}일차 아침`;
           desc = resultText(s.lastResult);
           break;
         case 'end':
-          title = s.winner === 'mafia' ? '🔪 마피아 팀 승리' : '🎉 시민 팀 승리';
+          icon = s.winner === 'mafia' ? 'knife' : 'trophy';
+          title = s.winner === 'mafia' ? '마피아 팀 승리' : '시민 팀 승리';
           desc = '선생님이 새 게임을 시작하면 자동으로 이어져요.';
           break;
       }
     }
-    $('bannerTitle').textContent = title;
+    $('bannerTitle').replaceChildren(icon ? ic(icon, title) : document.createTextNode(title));
     $('bannerDesc').textContent = desc;
     $('bannerActions').replaceChildren(...actions);
   }
@@ -308,6 +340,7 @@
     me.pos = { x, y };
     localMoveAt = Date.now();
     placeActor(me);
+    Sfx.play.step();
     socket.emit('move', { x, y });
   });
 
@@ -355,7 +388,7 @@
         a.el.querySelector('.nametag').textContent = p.name;
         const tag = a.el.querySelector('.claim-tag');
         if (p.claim && started()) {
-          tag.textContent = `${CLAIM[p.claim].emoji} ${CLAIM[p.claim].name}`;
+          tag.replaceChildren(ic(CLAIM[p.claim].icon, CLAIM[p.claim].name));
           tag.className = `claim-tag on claim-${p.claim}`;
         } else tag.className = 'claim-tag';
       }
@@ -398,7 +431,7 @@
   }
 
   function showWhisper(text) {
-    const w = el('div', { class: 'whisper', style: `left:${15 + Math.random() * 60}%;top:${12 + Math.random() * 25}%` }, '👻 ', text);
+    const w = el('div', { class: 'whisper', style: `left:${15 + Math.random() * 60}%;top:${12 + Math.random() * 25}%` }, ic('ghost', text));
     $('whispers').append(w);
     Sfx.play.ghost();
     setTimeout(() => w.remove(), 6500);
@@ -420,7 +453,7 @@
           Sfx.play.click();
           renderClaimBar(state);
         },
-      }, el('span', { class: 'ce' }, c.emoji), c.name)));
+      }, el('span', { class: 'ce', html: Icon.svg(c.icon) }), c.name)));
   }
   $('claimForm').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -435,17 +468,17 @@
   });
 
   // ───────────── 채팅 ─────────────
-  const TAB_NAMES = { public: '💬 광장', mafia: '🔪 마피아', dead: '👻 유령' };
+  const TAB_NAMES = { public: ['chat-circle', '광장'], mafia: ['knife', '마피아'], dead: ['ghost', '유령'] };
 
   function msgNode(m, s) {
-    if (m.system) return el('div', { class: 'msg system' }, m.text);
-    if (m.host) return el('div', { class: 'msg host' }, el('b', {}, '📢 사회자'), el('span', {}, m.text));
-    if (m.ghost) return el('div', { class: 'msg whisper-msg' }, el('b', {}, '👻 어디선가 속삭임'), el('span', {}, m.text));
+    if (m.system) return el('div', { class: 'msg system' }, sysLine(m.text));
+    if (m.host) return el('div', { class: 'msg host' }, el('b', {}, ic('megaphone', '사회자')), el('span', {}, m.text));
+    if (m.ghost) return el('div', { class: 'msg whisper-msg' }, el('b', {}, ic('ghost', '어디선가 속삭임')), el('span', {}, m.text));
     const p = playerById(m.from);
     const head = el('span', { class: 'msg-head', html: p ? Avatar.svg(p.avatar) : '' });
     const body = m.emote
       ? el('span', { class: 'msg-emote', html: Emotes.svg(m.emote) })
-      : el('span', { class: 'msg-text' }, m.claim ? el('em', { class: `claim-chip claim-${m.claim}` }, `${CLAIM[m.claim].emoji} ${CLAIM[m.claim].name}`) : null, m.text);
+      : el('span', { class: 'msg-text' }, m.claim ? claimChip(m.claim) : null, m.text);
     return el('div', { class: `msg${m.from === s.me.id ? ' mine' : ''}` }, head, el('div', { class: 'msg-main' }, el('b', {}, m.name), body));
   }
 
@@ -459,7 +492,7 @@
           type: 'button',
           role: 'tab',
           onclick: () => { chatTab = t; lastChatKey = ''; renderChat(state); },
-        }, TAB_NAMES[t]))
+        }, ic(...TAB_NAMES[t])))
       : []));
     const msgs = s.chats[chatTab];
     const key = `${chatTab}:${msgs.length}:${msgs.length ? msgs[msgs.length - 1].id : ''}`;
@@ -482,9 +515,9 @@
     $('chatForm').querySelector('button[type=submit]').disabled = !can;
     $('emoteBtn').disabled = !can;
     let hint = '';
-    if (mutedLeft > 0) hint = `⏳ 도배 방지: ${mutedLeft}초 뒤에 다시 쓸 수 있어요.`;
+    if (mutedLeft > 0) hint = `도배 방지: ${mutedLeft}초 뒤에 다시 쓸 수 있어요.`;
     else if (!s.canChat[chatTab]) {
-      if (chatTab === 'public' && isGhost()) hint = '유령은 광장 채팅을 볼 수만 있어요. 👻 유령 탭에서 이야기하세요.';
+      if (chatTab === 'public' && isGhost()) hint = '유령은 광장 채팅을 볼 수만 있어요. 유령 탭에서 이야기하세요.';
       else if (chatTab === 'public' && s.phase === 'night') hint = '밤에는 광장 채팅을 할 수 없어요.';
       else hint = '지금은 채팅을 할 수 없어요.';
     }
@@ -571,7 +604,7 @@
     },
     el('span', { class: 'cc-avatar', html: p.alive ? Avatar.svg(p.avatar) : Avatar.svg(p.avatar, { ghost: true }) }),
     el('span', { class: 'cc-name' }, p.name),
-    p.claim ? el('span', { class: `claim-chip claim-${p.claim}` }, `${CLAIM[p.claim].emoji} ${CLAIM[p.claim].name}`) : el('span', { class: 'claim-chip empty' }, '말 안 함'),
+    p.claim ? claimChip(p.claim) : el('span', { class: 'claim-chip empty' }, '말 안 함'),
     sub ? el('span', { class: 'cc-sub' }, sub) : null,
     extra || null);
   }
@@ -609,9 +642,9 @@
       help = '캐릭터를 눌러 제거할 사람을 가리키세요. 동료와 같은 사람을 고르면 결정돼요.';
     } else if (role === 'doctor') {
       targets = alive;
-      help = '💉 오늘 밤 지켜 줄 사람을 골라요. 나 자신도 고를 수 있어요.';
-    } else if (role === 'police') help = '🚓 조사할 사람을 골라요. 결과는 아침에 [내 직업]에 나와요.';
-    else help = '🤔 의심 가는 사람을 골라 보세요. 결과에는 영향이 없지만, 모두 똑같이 화면을 눌러야 정체가 숨겨져요.';
+      help = '오늘 밤 지켜 줄 사람을 골라요. 나 자신도 고를 수 있어요.';
+    } else if (role === 'police') help = '조사할 사람을 골라요. 결과는 아침에 [내 직업]에 나와요.';
+    else help = '의심 가는 사람을 골라 보세요. 결과에는 영향이 없지만, 모두 똑같이 화면을 눌러야 정체가 숨겨져요.';
 
     const now = Date.now();
     $('nightGrid').replaceChildren(...targets.map((p) => {
@@ -642,7 +675,7 @@
       const mates = s.players.filter((p) => p.role === 'mafia' && p.alive).length;
       const allSame = picks.length === mates && picks.every((k) => k.target === picks[0]?.target);
       status = allSame && picks.length
-        ? `✔ 모두 ${nameOf(picks[0].target)}님을 골랐어요. 곧 아침이 와요.`
+        ? `모두 ${nameOf(picks[0].target)}님을 골랐어요. 곧 아침이 와요.`
         : s.mafiaTarget
           ? `지금 대상: ${nameOf(s.mafiaTarget)} (의견이 다르면 더 많이 고른 사람, 같으면 마지막에 고른 사람)`
           : help;
@@ -663,35 +696,35 @@
     if (!g) return;
     $('energy').replaceChildren(...Array.from({ length: g.maxEnergy }, (_, i) => el('i', { class: i < g.energy ? 'full' : '' })));
     $('rewardText').textContent = g.enabled
-      ? `${g.rewards.map((r) => `${r.min}점 이상 ⚡${r.energy}`).join(', ')} · 최고 ${g.best}점`
+      ? `${g.rewards.map((r) => `${r.min}점 이상이면 에너지 ${r.energy}개`).join(', ')} · 내 최고 ${g.best}점`
       : '선생님이 유령 능력을 꺼 두었어요. 구슬 모으기는 연습으로만 할 수 있어요.';
 
     const reasons = {
-      peek: !g.enabled ? '꺼짐' : !g.canPeek ? '오늘은 이미 씀' : g.energy < g.cost.peek ? `⚡${g.cost.peek} 필요` : '',
-      vote: !g.enabled ? '꺼짐' : s.phase !== 'vote' ? '투표 시간에만' : !g.ghostVote && g.energy < g.cost.vote ? `⚡${g.cost.vote} 필요` : '',
-      whisper: !g.enabled ? '꺼짐' : !g.canWhisper ? (s.phase === 'day' || s.phase === 'intro' ? '오늘은 이미 씀' : '낮에만') : g.energy < g.cost.whisper ? `⚡${g.cost.whisper} 필요` : '',
+      peek: !g.enabled ? '꺼짐' : !g.canPeek ? '오늘은 이미 씀' : g.energy < g.cost.peek ? `${g.cost.peek}개 필요` : '',
+      vote: !g.enabled ? '꺼짐' : s.phase !== 'vote' ? '투표 시간에만' : !g.ghostVote && g.energy < g.cost.vote ? `${g.cost.vote}개 필요` : '',
+      whisper: !g.enabled ? '꺼짐' : !g.canWhisper ? (s.phase === 'day' || s.phase === 'intro' ? '오늘은 이미 씀' : '낮에만') : g.energy < g.cost.whisper ? `${g.cost.whisper}개 필요` : '',
     };
     const power = (key, icon, name, desc, onclick) =>
       el('button', { type: 'button', class: 'power', disabled: reasons[key] ? true : null, onclick },
-        el('span', { class: 'pw-icon' }, icon),
+        el('span', { class: 'pw-icon', html: Icon.svg(icon) }),
         el('span', { class: 'pw-text' }, el('b', {}, name), el('small', {}, desc)),
-        el('span', { class: 'pw-cost' }, reasons[key] || `⚡${g.cost[key]}`));
+        el('span', { class: 'pw-cost' }, reasons[key] ? reasons[key] : ic('lightning', String(g.cost[key]))));
     $('powers').replaceChildren(
-      power('peek', '🔮', '투시', '한 명이 마피아인지 나만 알 수 있어요. (하루 1번)', () => pickPlayer('누구를 투시할까요?', s.players.filter((p) => p.id !== s.me.id), (p) =>
+      power('peek', 'eye', '투시', '한 명이 마피아인지 나만 알 수 있어요. (하루 1번)', () => pickPlayer('누구를 투시할까요?', s.players.filter((p) => p.id !== s.me.id), (p) =>
         socket.emit('ghost:peek', { target: p.id }, (res) => {
           if (!res.ok) return toast(res.error);
           Sfx.play.ghost();
-          toast(`🔮 ${res.result.name}님은 ${res.result.isMafia ? '마피아예요!' : '마피아가 아니에요.'}`, 4500);
+          toast(`투시 결과: ${res.result.name}님은 ${res.result.isMafia ? '마피아예요!' : '마피아가 아니에요.'}`, 4500);
         }))),
-      power('vote', '🗳️', g.ghostVote ? `유령표: ${nameOf(g.ghostVote)}` : '유령표', '투표 시간에 1표를 보태요. 바꾸는 건 공짜예요.', () =>
+      power('vote', 'envelope-simple', g.ghostVote ? `유령표: ${nameOf(g.ghostVote)}` : '유령표', '투표 시간에 1표를 보태요. 바꾸는 건 공짜예요.', () =>
         pickPlayer('누구에게 유령표를 줄까요?', s.players.filter((p) => p.alive), (p) =>
           socket.emit('ghost:vote', { target: p.id }, (res) => {
             if (!res.ok) return toast(res.error);
             Sfx.play.ghost();
-            toast(`🗳️ ${p.name}님에게 유령표를 넣었어요.`);
+            toast(`${p.name}님에게 유령표를 넣었어요.`);
           }))),
-      power('whisper', '💬', '속삭임', '광장에 이름 없이 한마디를 띄워요. (낮, 하루 1번)', openWhisper));
-    $('peekList').replaceChildren(...g.peeks.map((r) => el('li', { class: r.isMafia ? 'bad' : 'good' }, `🔮 ${r.day}일차 · ${r.name} → ${r.isMafia ? '마피아' : '마피아 아님'}`)));
+      power('whisper', 'chat-teardrop-dots', '속삭임', '광장에 이름 없이 한마디를 띄워요. (낮, 하루 1번)', openWhisper));
+    $('peekList').replaceChildren(...g.peeks.map((r) => el('li', { class: r.isMafia ? 'bad' : 'good' }, ic('eye', `${r.day}일차 · ${r.name} → ${r.isMafia ? '마피아' : '마피아 아님'}`))));
 
     const max = s.settings.mafia;
     const picks = s.prediction || [];
@@ -761,8 +794,8 @@
       socket.emit('ghost:finish', { id, score }, (res) => {
         if (!res || !res.ok) return toast(res ? res.error : '점수를 보내지 못했어요.');
         if (res.gained > 0) {
-          Sfx.play.heal();
-          toast(`✨ ${res.score}점! 영혼 에너지 +${res.gained}`, 3500);
+          Sfx.play.energy();
+          toast(`${res.score}점! 영혼 에너지 +${res.gained}`, 3500);
         } else toast(res.energy >= 3 ? `${res.score}점! 에너지가 이미 가득해요.` : `${res.score}점… 12점 넘으면 에너지를 받아요.`, 3500);
       });
     }, sec * 1000);
@@ -774,20 +807,24 @@
     const won = myTeam === s.winner;
     const nodes = [
       el('div', { class: `win-banner ${s.winner}` },
+        art(s.winner === 'mafia' ? 'win-mafia' : 'win-citizen', 'wb-art'),
         el('div', { class: 'wb-title' }, s.winner === 'mafia' ? '마피아 팀 승리' : '시민 팀 승리'),
         el('div', { class: 'wb-sub' }, myTeam ? (won ? '우리 팀이 이겼어요!' : '아쉽지만 다음 판에 다시 도전해요!') : '')),
       el('div', { class: 'card-grid end-grid' }, s.players.map((p) =>
         el('div', { class: `char-card static${p.alive ? '' : ' dead'}${p.id === s.me.id ? ' selected' : ''}` },
           el('span', { class: 'cc-avatar', html: Avatar.svg(p.avatar, { ghost: !p.alive }) }),
           el('span', { class: 'cc-name' }, p.name),
-          p.role ? el('span', { class: `role-chip role-${p.role}` }, `${ROLE[p.role].emoji} ${ROLE[p.role].name}`) : null,
+          p.role ? ic(ROLE[p.role].icon, ROLE[p.role].name, `role-chip role-${p.role}`) : null,
           p.claim ? el('span', { class: 'cc-sub' }, `주장: ${CLAIM[p.claim].name}`) : null))),
     ];
     if (s.predictions && s.predictions.length) {
-      nodes.push(el('div', { class: 'end-box' }, el('h3', {}, '🔮 관전 예측 결과'),
+      nodes.push(el('div', { class: 'end-box' }, el('h3', {}, ic('sparkle', '관전 예측 결과')),
         el('ul', { class: 'pred-list' }, s.predictions.map((r) =>
-          el('li', {}, el('b', {}, r.name), el('span', {}, `${r.picks.map((x) => (x.correct ? '✅' : '❌') + x.name).join(' ')} · ${r.correct}명 적중`))))));
+          el('li', {}, el('b', {}, r.name), el('span', { class: 'pred-picks' },
+            ...r.picks.map((x) => ic(x.correct ? 'check' : 'x', x.name, x.correct ? 'hit' : 'miss')),
+            el('small', {}, `${r.correct}명 적중`)))))));
     }
+    nodes.push(el('p', { class: 'credit' }, '일러스트: ', el('a', { href: 'https://icons8.com/illustrations', target: '_blank', rel: 'noopener' }, 'Icons8 Ouch!'), ' · 아이콘: Phosphor · 효과음: Kenney'));
     $('scrEnd').replaceChildren(...nodes);
   }
 
@@ -805,6 +842,17 @@
     }
   }
 
+  let splashTimer = null;
+  function showSplash(kind, title, sub) {
+    const sp = $('splash');
+    hideFx();
+    sp.className = `splash splash-${kind}`;
+    sp.replaceChildren(el('div', { class: 'splash-card' }, art(kind), el('div', { class: 'splash-title' }, title), el('div', { class: 'splash-sub' }, sub)));
+    clearTimeout(splashTimer);
+    splashTimer = setTimeout(() => sp.classList.add('hidden'), 2600);
+  }
+  $('splash').addEventListener('click', () => $('splash').classList.add('hidden'));
+
   let fxTimer = null;
   function showFx(r) {
     const fx = $('fx');
@@ -818,14 +866,21 @@
     fx.replaceChildren(
       el('div', { class: 'fx-flash' }),
       el('div', { class: 'fx-stage' },
-        who ? el('div', { class: 'fx-actor', html: Avatar.svg(who.avatar) }) : el('div', { class: 'fx-icon' }, kind === 'saved' ? '💉' : r.kind === 'vote' ? '⚖️' : '🌙'),
+        who
+          ? el('div', { class: 'fx-actor', html: Avatar.svg(who.avatar) })
+          : kind === 'saved'
+            ? art('saved', 'fx-art')
+            : r.kind === 'morning'
+              ? art('calm', 'fx-art')
+              : el('div', { class: 'fx-icon', html: Icon.svg('scales') }),
         kind === 'kill' ? el('div', { class: 'fx-slash' }, el('i'), el('i')) : null,
         el('div', { class: 'fx-stamp' }, title),
         el('div', { class: 'fx-text' }, resultText(r)),
         r.kind === 'vote' ? tallyNodes(r) : null,
         el('div', { class: 'fx-close' }, '화면을 누르면 닫혀요')));
-    if (kind === 'execute' || kind === 'kill') Sfx.play.death();
-    else if (kind === 'saved') Sfx.play.heal();
+    if (kind === 'execute') Sfx.play.execute();
+    else if (kind === 'kill') Sfx.play.kill();
+    else if (kind === 'saved') Sfx.play.saved();
     else Sfx.play.calm();
     if (navigator.vibrate && (kind === 'execute' || kind === 'kill')) navigator.vibrate([80, 60, 200]);
     clearTimeout(fxTimer);
@@ -840,7 +895,7 @@
       el('div', { class: 'fx-flash' }),
       el('div', { class: 'confetti' }, Array.from({ length: 36 }, (_, i) => el('i', { style: `--i:${i};--x:${Math.random() * 100}%;--d:${0.8 + Math.random() * 1.6}s;--c:${Avatar.COLORS[i % Avatar.COLORS.length]}` }))),
       el('div', { class: 'fx-stage' },
-        el('div', { class: 'fx-icon' }, s.winner === 'mafia' ? '🔪' : '🎉'),
+        art(s.winner === 'mafia' ? 'win-mafia' : 'win-citizen', 'fx-art'),
         el('div', { class: 'fx-stamp' }, s.winner === 'mafia' ? '마피아 승리' : '시민 승리'),
         el('div', { class: 'fx-text' }, myTeam ? (won ? '우리 팀이 이겼어요!' : '아쉽게 졌어요.') : ''),
         el('div', { class: 'fx-close' }, '화면을 누르면 닫혀요')));
@@ -875,15 +930,15 @@
     const parts = [
       el('div', { class: 'role-hero' },
         el('span', { class: 'rh-avatar', html: Avatar.svg(s.me.avatar, { ghost: !s.me.alive && started() }) }),
-        el('div', {}, el('div', { class: `rh-name role-${s.me.role}` }, `${r.emoji} ${r.name}`), el('p', {}, r.desc))),
+        el('div', {}, el('div', { class: `rh-name role-${s.me.role}` }, ic(r.icon, r.name)), el('p', {}, r.desc))),
     ];
     if (s.me.role === 'mafia') {
-      const mates = s.players.filter((p) => p.role === 'mafia' && p.id !== s.me.id).map((p) => p.name + (p.alive ? '' : ' 👻'));
+      const mates = s.players.filter((p) => p.role === 'mafia' && p.id !== s.me.id).map((p) => p.name + (p.alive ? '' : ' (유령)'));
       parts.push(el('p', { class: 'rh-mates' }, mates.length ? `동료 마피아: ${mates.join(', ')}` : '이번 게임에서는 혼자 마피아예요.'));
     }
     if (s.policeResults.length) {
       parts.push(el('ul', { class: 'peek-list' }, s.policeResults.map((x) =>
-        el('li', { class: x.isMafia ? 'bad' : 'good' }, `🚓 ${x.day}일차 밤 · ${x.name} → ${x.isMafia ? '마피아예요!' : '마피아가 아니에요'}`))));
+        el('li', { class: x.isMafia ? 'bad' : 'good' }, ic('police-car', `${x.day}일차 밤 · ${x.name} → ${x.isMafia ? '마피아예요!' : '마피아가 아니에요'}`)))));
     }
     if (s.me.claim) parts.push(el('p', { class: 'gc-hint' }, `내가 말한 직업: ${CLAIM[s.me.claim].name}`));
     openSheet('role', ...parts);
@@ -908,11 +963,11 @@
           if (!res.ok) return toast(res.error);
           closeSheet();
           Sfx.play.ghost();
-          toast('💬 광장에 속삭였어요.');
+          toast('광장에 속삭였어요.');
         });
       },
     }, input, el('button', { class: 'btn primary', type: 'submit' }, '속삭이기'));
-    openSheet('whisper', el('h3', {}, '💬 유령의 속삭임'), el('p', { class: 'gc-hint' }, '살아 있는 친구들 화면에 이름 없이 떠올라요. 하루에 한 번만 쓸 수 있어요.'), form);
+    openSheet('whisper', el('h3', {}, ic('chat-teardrop-dots', '유령의 속삭임')), el('p', { class: 'gc-hint' }, '살아 있는 친구들 화면에 이름 없이 떠올라요. 하루에 한 번만 쓸 수 있어요.'), form);
     setTimeout(() => input.focus(), 50);
   }
 
@@ -930,7 +985,7 @@
   setInterval(() => {
     if (!state || state.me.role !== 'police') return;
     if (state.policeResults.length > lastPoliceCount && lastPoliceCount !== -1 && state.phase === 'morning') {
-      toast('🚓 조사 결과가 도착했어요. [내 직업]을 눌러 확인하세요.', 4500);
+      toast('조사 결과가 도착했어요. [내 직업]을 눌러 확인하세요.', 4500);
     }
     lastPoliceCount = state.policeResults.length;
   }, 1500);

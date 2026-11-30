@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "illustrations": {
+    "style": "cherry",
+    "free_only": true,
+    "credit": "Illustrations by Icons8 Ouch! (https://icons8.com/illustrations)",
+    "slots": {
+      "join": { "id": "5efc62c201d036002092b537", "heading": "Police officer chasing masked burglar in city, Crime prevention or law enforcement", "file": "public/illustrations/join.svg", "width": 1200, "height": 800, "free_distribution": true },
+      "day": { "id": "5c1237358c29e500170f9b73", "heading": "A man looking through a pair of binoculars", "file": "public/illustrations/day.svg", "width": 968, "height": 890, "free_distribution": true },
+      "night": { "id": "602ab44a01d0366ec1d3d855", "heading": "Horror bedtime story", "file": "public/illustrations/night.svg", "width": 1600, "height": 1200, "free_distribution": true },
+      "saved": { "id": "5f2a925801d0360019ed4a49", "heading": "Young doctor cares for elderly woman", "file": "public/illustrations/saved.svg", "width": 1500, "height": 1500, "free_distribution": true },
+      "calm-night": { "id": "60d05d09b706c20e6472300e", "heading": "Mindfulness meditation for inner peace with sleeping puppy companion", "file": "public/illustrations/calm.svg", "width": 1500, "height": 1500, "free_distribution": true },
+      "win-citizen": { "id": "5c123aa38c29e5000f0fa100", "heading": "Bearded man in plaid shirt celebrating success", "file": "public/illustrations/win-citizen.svg", "width": 933, "height": 860, "free_distribution": true },
+      "win-mafia": { "id": "5c12372c8c29e500170f9b69", "heading": "Thief in balaclava running away with stolen money", "file": "public/illustrations/win-mafia.svg", "width": 877, "height": 862, "free_distribution": true }
+    }
+  }
+}

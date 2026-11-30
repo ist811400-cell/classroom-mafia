@@ -18,14 +18,15 @@
     </div>
     <div class="hud-right">
       <span id="timer" class="timer hidden"></span>
-      <button id="soundBtn" class="icon-btn" type="button" aria-label="소리 켜고 끄기">🔊</button>
-      <button id="roleBtn" class="btn small hidden" type="button">내 직업</button>
+      <button id="soundBtn" class="icon-btn" type="button" aria-label="소리 켜고 끄기"></button>
+      <button id="roleBtn" class="btn small hidden" type="button" data-icon="identification-card">내 직업</button>
     </div>
   </header>
 
   <!-- 입장 + 캐릭터 꾸미기 -->
   <main id="joinView" class="join">
     <section class="join-card">
+      <div class="art join-art"><img src="/illustrations/join.svg" width="1200" height="800" alt="경찰이 가면 쓴 도둑을 쫓는 그림"></div>
       <h1>광장에 들어가기</h1>
       <div class="maker">
         <div id="makerPreview" class="maker-preview"></div>
@@ -47,6 +48,7 @@
         <p id="joinError" class="error" role="alert"></p>
       </form>
       <p class="hint">실명 대신 별명을 써도 돼요. 닉네임과 캐릭터 말고는 아무 정보도 저장하지 않아요.</p>
+      <p class="credit">일러스트: <a href="https://icons8.com/illustrations" target="_blank" rel="noopener">Icons8 Ouch!</a> · 아이콘: Phosphor · 효과음: Kenney</p>
     </section>
   </main>
 
@@ -81,7 +83,7 @@
         <div id="chatLog" class="chat-log" aria-live="polite"></div>
         <div id="emoteTray" class="emote-tray hidden"></div>
         <form id="chatForm" class="chat-form" autocomplete="off">
-          <button id="emoteBtn" class="icon-btn emote-btn" type="button" aria-label="이모티콘">😊</button>
+          <button id="emoteBtn" class="icon-btn emote-btn" type="button" aria-label="이모티콘" data-icon="smiley"></button>
           <input id="chatInput" maxlength="100" placeholder="메시지 입력">
           <button class="btn primary" type="submit">보내기</button>
         </form>
@@ -96,7 +98,7 @@
         <div id="voteStatus" class="vote-status"></div>
       </div>
       <div id="voteGrid" class="card-grid"></div>
-      <button id="skipBtn" class="btn skip-btn" type="button">🤐 기권하기</button>
+      <button id="skipBtn" class="btn skip-btn" type="button" data-icon="prohibit">기권하기</button>
     </section>
 
     <!-- 밤 -->
@@ -113,30 +115,30 @@
     <section id="scrGhost" class="screen ghost-screen hidden">
       <div class="ghost-main">
         <div class="ghost-card energy-card">
-          <div class="gc-title">영혼 에너지</div>
+          <div class="gc-title" data-icon="lightning">영혼 에너지</div>
           <div id="energy" class="energy"></div>
           <p class="gc-hint">구슬 모으기로 에너지를 모아서 유령 능력을 써 보세요.</p>
         </div>
         <div class="ghost-card game-card">
           <div class="gc-row">
-            <div class="gc-title">영혼 구슬 모으기</div>
+            <div class="gc-title" data-icon="game-controller">영혼 구슬 모으기</div>
             <div id="gameScore" class="game-score"></div>
           </div>
           <div id="orbField" class="orb-field">
             <div id="orbIntro" class="orb-intro">
               <p>20초 동안 떠오르는 <b>노란 구슬</b>을 눌러요. 반짝이는 <b>금구슬</b>은 3점, <b>보라 구슬</b>은 −2점!</p>
               <p id="rewardText" class="gc-hint"></p>
-              <button id="gameStart" class="btn primary" type="button">시작</button>
+              <button id="gameStart" class="btn primary" type="button" data-icon="play">시작</button>
             </div>
           </div>
         </div>
         <div class="ghost-card">
-          <div class="gc-title">유령 능력</div>
+          <div class="gc-title" data-icon="sparkle">유령 능력</div>
           <div id="powers" class="powers"></div>
           <ul id="peekList" class="peek-list"></ul>
         </div>
         <div class="ghost-card">
-          <div class="gc-title">관전 예측</div>
+          <div class="gc-title" data-icon="crosshair">관전 예측</div>
           <p id="predictDesc" class="gc-hint"></p>
           <div id="predictGrid" class="mini-grid"></div>
         </div>
@@ -150,11 +152,14 @@
 
   <!-- 결과 연출 -->
   <div id="fx" class="fx hidden" role="dialog" aria-live="assertive"></div>
+  <!-- 낮·밤으로 바뀔 때 잠깐 뜨는 장면 -->
+  <div id="splash" class="splash hidden" aria-live="polite"></div>
   <!-- 내 직업 / 고르기 창 -->
   <div id="sheet" class="sheet hidden" role="dialog"><div id="sheetBody" class="sheet-body"></div></div>
   <div id="toast" class="toast" role="status"></div>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/icons.js"></script>
   <script src="/common.js"></script>
   <script src="/avatar.js"></script>
   <script src="/emotes.js"></script>

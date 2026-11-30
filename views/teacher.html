@@ -11,23 +11,23 @@
 </head>
 <body class="teacher phase-lobby">
   <header class="t-bar">
-    <span class="logo">🎙️ 마피아 사회자</span>
+    <span class="logo" data-icon="megaphone">마피아 사회자</span>
     <span id="phaseBadge" class="t-phase">연결 중…</span>
     <span id="timer" class="timer hidden"></span>
     <div class="t-ctrl">
-      <button id="startBtn" class="btn primary" type="button">▶ 게임 시작</button>
-      <button id="nextBtn" class="btn primary" type="button">⏭ 다음 단계로</button>
-      <button id="minusBtn" class="btn" type="button">−30초</button>
-      <button id="plusBtn" class="btn" type="button">+30초</button>
-      <button id="pauseBtn" class="btn" type="button">⏸ 일시정지</button>
-      <button id="restartBtn" class="btn danger" type="button">↺ 대기실로</button>
-      <button id="hideRolesBtn" class="btn" type="button">🙈 직업 가리기</button>
+      <button id="startBtn" class="btn primary" type="button">게임 시작</button>
+      <button id="nextBtn" class="btn primary" type="button" data-icon="skip-forward">다음 단계로</button>
+      <button id="minusBtn" class="btn" type="button" data-icon="minus">30초</button>
+      <button id="plusBtn" class="btn" type="button" data-icon="plus">30초</button>
+      <button id="pauseBtn" class="btn" type="button">일시정지</button>
+      <button id="restartBtn" class="btn danger" type="button" data-icon="arrow-counter-clockwise">대기실로</button>
+      <button id="hideRolesBtn" class="btn" type="button">직업 가리기</button>
     </div>
   </header>
 
   <main class="t-wrap">
     <section id="loginView" class="t-card login-card hidden">
-      <h1>🔑 선생님 로그인</h1>
+      <h1 data-icon="lock-key">선생님 로그인</h1>
       <p class="hint">인터넷(Render) 서버라면 Render에 설정한 <b>TEACHER_PIN</b>을, 이 PC에서 서버를 켰다면 검은 창에 나온 <b>선생님 비밀번호</b>를 입력하세요.</p>
       <form id="loginForm" autocomplete="off">
         <input id="pinInput" inputmode="numeric" maxlength="12" type="password" required aria-label="선생님 비밀번호">
@@ -46,7 +46,7 @@
         </section>
 
         <section class="t-card">
-          <h2>참가자 <small id="playerCount"></small></h2>
+          <h2><span data-icon="users">참가자</span> <small id="playerCount"></small></h2>
           <div class="ptable-wrap">
             <table class="ptable">
               <thead><tr><th>캐릭터</th><th>상태</th><th>직업</th><th>자기소개</th><th id="actionHead">지금 선택</th><th>유령</th><th>관전 예측</th><th>관리</th></tr></thead>
@@ -57,15 +57,15 @@
         </section>
 
         <section class="t-card">
-          <h2>채팅 모니터</h2>
+          <h2><span data-icon="chat-circle-dots">채팅 모니터</span></h2>
           <form id="announceForm" class="chat-form" autocomplete="off">
-            <input id="announceInput" maxlength="200" placeholder="📢 사회자 공지 (모든 학생의 광장 채팅에 보여요)">
-            <button class="btn primary" type="submit">공지</button>
+            <input id="announceInput" maxlength="200" placeholder="사회자 공지 (모든 학생의 광장 채팅에 보여요)">
+            <button class="btn primary" type="submit" data-icon="megaphone">공지</button>
           </form>
           <div class="chat-cols" style="margin-top:10px">
-            <div><h3>💬 광장</h3><div id="chatPublic" class="chat-log"></div></div>
-            <div class="secret"><h3>🔪 마피아</h3><div id="chatMafia" class="chat-log"></div></div>
-            <div><h3>👻 유령</h3><div id="chatDead" class="chat-log"></div></div>
+            <div><h3 data-icon="chat-circle">광장</h3><div id="chatPublic" class="chat-log"></div></div>
+            <div class="secret"><h3 data-icon="knife">마피아</h3><div id="chatMafia" class="chat-log"></div></div>
+            <div><h3 data-icon="ghost">유령</h3><div id="chatDead" class="chat-log"></div></div>
           </div>
         </section>
       </div>
@@ -81,13 +81,13 @@
           </div>
           <div id="joinUrls" style="margin-top:8px"></div>
           <div class="controls" style="margin-top:8px">
-            <button id="newRoomBtn" class="btn small" type="button">새 방 만들기</button>
+            <button id="newRoomBtn" class="btn small" type="button" data-icon="door-open">새 방 만들기</button>
           </div>
         </section>
 
         <section class="t-card">
           <details open>
-            <summary>⚙️ 게임 설정</summary>
+            <summary data-icon="gear">게임 설정</summary>
             <div class="form-grid" style="margin-top:10px">
               <label>마피아<select id="setMafia"><option value="1">1명</option><option value="2">2명</option><option value="3">3명</option><option value="4">4명</option></select></label>
               <label>의사<select id="setDoctor"><option value="0">없음</option><option value="1">1명</option><option value="2">2명</option></select></label>
@@ -110,7 +110,7 @@
         </section>
 
         <section class="t-card secret">
-          <h2>📜 진행 기록 <small>사회자만 보여요</small></h2>
+          <h2><span data-icon="scroll">진행 기록</span> <small>사회자만 보여요</small></h2>
           <ul id="logList" class="log-list"></ul>
         </section>
       </div>
@@ -119,6 +119,7 @@
 
   <div id="toast" class="toast" role="status"></div>
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/icons.js"></script>
   <script src="/common.js"></script>
   <script src="/avatar.js"></script>
   <script src="/emotes.js"></script>
