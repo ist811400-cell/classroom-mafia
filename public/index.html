@@ -3,90 +3,162 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f6f3ee">
+  <meta name="theme-color" content="#7CC8F2">
   <title>교실 마피아</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
   <link rel="stylesheet" href="/style.css">
 </head>
-<body class="phase-lobby">
-  <header class="topbar">
-    <div class="brand">🕵️ 교실 마피아</div>
-    <div class="topbar-right">
-      <span id="roomBadge" class="badge hidden"></span>
+<body class="student phase-lobby">
+  <header class="hud">
+    <div class="hud-left">
+      <span class="logo">교실 마피아</span>
+      <span id="phaseChip" class="chip hidden"></span>
+    </div>
+    <div class="hud-right">
       <span id="timer" class="timer hidden"></span>
+      <button id="soundBtn" class="icon-btn" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      <button id="roleBtn" class="btn small hidden" type="button">내 직업</button>
     </div>
   </header>
 
-  <main class="wrap">
-    <!-- 입장 화면 -->
-    <section id="joinView" class="card join-card">
-      <h1>게임 입장</h1>
+  <!-- 입장 + 캐릭터 꾸미기 -->
+  <main id="joinView" class="join">
+    <section class="join-card">
+      <h1>광장에 들어가기</h1>
+      <div class="maker">
+        <div id="makerPreview" class="maker-preview"></div>
+        <div class="maker-options">
+          <div class="opt-label">몸 색깔</div>
+          <div id="colorOpts" class="swatches"></div>
+          <div class="opt-label">꾸미기</div>
+          <div id="hatOpts" class="pills"></div>
+          <div class="opt-label">표정</div>
+          <div id="faceOpts" class="pills"></div>
+        </div>
+      </div>
       <form id="joinForm" autocomplete="off">
-        <label for="codeInput">방 코드 (숫자 4자리)</label>
-        <input id="codeInput" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="예: 1234" required>
-        <label for="nameInput">닉네임 (10자 이내)</label>
-        <input id="nameInput" maxlength="10" placeholder="예: 번개토끼" required>
+        <div class="join-fields">
+          <label>방 코드<input id="codeInput" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="1234" required></label>
+          <label>닉네임<input id="nameInput" maxlength="8" placeholder="번개토끼" required></label>
+        </div>
         <button class="btn primary big" type="submit">입장하기</button>
         <p id="joinError" class="error" role="alert"></p>
       </form>
-      <p class="hint">실명 대신 별명을 써도 돼요. 닉네임 말고는 아무 정보도 저장하지 않아요.</p>
-    </section>
-
-    <!-- 게임 화면 -->
-    <section id="gameView" class="hidden">
-      <div id="phaseCard" class="card phase-card">
-        <div id="phaseTitle" class="phase-title"></div>
-        <div id="phaseDesc" class="phase-desc"></div>
-      </div>
-
-      <div id="roleCard" class="card role-card hidden">
-        <button id="roleToggle" class="role-toggle" type="button">👀 눌러서 내 직업 몰래 보기</button>
-        <div id="roleBody" class="role-body hidden"></div>
-      </div>
-
-      <div id="deadBanner" class="card dead-banner hidden">
-        👻 당신은 탈락했어요. 끝까지 관전하면서 <b>관전 예측</b>과 <b>유령 채팅</b>에 참여하세요!
-      </div>
-
-      <div id="resultCard" class="card result-card hidden"></div>
-
-      <div id="actionCard" class="card hidden">
-        <h2 id="actionTitle"></h2>
-        <p id="actionDesc" class="hint"></p>
-        <div id="actionList" class="target-grid"></div>
-        <p id="actionStatus" class="status"></p>
-      </div>
-
-      <div id="predictCard" class="card hidden">
-        <h2>🔮 관전 예측</h2>
-        <p id="predictDesc" class="hint"></p>
-        <div id="predictList" class="target-grid"></div>
-      </div>
-
-      <div id="endCard" class="card end-card hidden"></div>
-
-      <div class="card">
-        <h2>참가자 <span id="playerCount" class="muted"></span></h2>
-        <ul id="playerList" class="player-list"></ul>
-      </div>
-
-      <div class="card chat-card">
-        <div id="chatTabs" class="tabs" role="tablist"></div>
-        <div id="chatLog" class="chat-log" aria-live="polite"></div>
-        <form id="chatForm" class="chat-form" autocomplete="off">
-          <input id="chatInput" maxlength="120" placeholder="메시지 입력">
-          <button class="btn primary" type="submit">보내기</button>
-        </form>
-        <p id="chatHint" class="hint"></p>
-      </div>
-
-      <button id="leaveBtn" class="btn ghost small" type="button">방 나가기</button>
+      <p class="hint">실명 대신 별명을 써도 돼요. 닉네임과 캐릭터 말고는 아무 정보도 저장하지 않아요.</p>
     </section>
   </main>
 
+  <!-- 게임 -->
+  <main id="gameView" class="game hidden">
+    <div id="banner" class="banner">
+      <div id="bannerTitle" class="banner-title"></div>
+      <div id="bannerDesc" class="banner-desc"></div>
+      <div id="bannerActions" class="banner-actions"></div>
+    </div>
+
+    <!-- 광장 (대기실·자기소개·낮·결과) -->
+    <section id="scrPlaza" class="screen plaza-screen">
+      <div class="stage-col">
+        <div id="plaza" class="plaza" aria-label="광장. 빈 곳을 누르면 내 캐릭터가 걸어가요.">
+          <div class="plaza-sky"><i class="sun"></i><i class="moon"></i><i class="cloud c1"></i><i class="cloud c2"></i></div>
+          <div class="plaza-ground"><i class="tree t1"></i><i class="tree t2"></i><i class="fountain"></i></div>
+          <div id="actors" class="actors"></div>
+          <div id="whispers" class="whispers"></div>
+        </div>
+        <div id="claimBar" class="claim-bar hidden">
+          <div class="claim-q">내 직업은…</div>
+          <div id="claimBtns" class="claim-btns"></div>
+          <form id="claimForm" class="claim-form" autocomplete="off">
+            <input id="claimLine" maxlength="40" placeholder="한마디 더 (선택)">
+            <button class="btn primary" type="submit">말하기</button>
+          </form>
+        </div>
+      </div>
+      <div class="chat-col">
+        <div id="chatTabs" class="tabs" role="tablist"></div>
+        <div id="chatLog" class="chat-log" aria-live="polite"></div>
+        <div id="emoteTray" class="emote-tray hidden"></div>
+        <form id="chatForm" class="chat-form" autocomplete="off">
+          <button id="emoteBtn" class="icon-btn emote-btn" type="button" aria-label="이모티콘">😊</button>
+          <input id="chatInput" maxlength="100" placeholder="메시지 입력">
+          <button class="btn primary" type="submit">보내기</button>
+        </form>
+        <p id="chatHint" class="chat-hint"></p>
+      </div>
+    </section>
+
+    <!-- 투표 -->
+    <section id="scrVote" class="screen vote-screen hidden">
+      <div class="vote-head">
+        <div id="voteProgress" class="progress"><i></i></div>
+        <div id="voteStatus" class="vote-status"></div>
+      </div>
+      <div id="voteGrid" class="card-grid"></div>
+      <button id="skipBtn" class="btn skip-btn" type="button">🤐 기권하기</button>
+    </section>
+
+    <!-- 밤 -->
+    <section id="scrNight" class="screen night-screen hidden">
+      <div id="nightGrid" class="card-grid"></div>
+      <div id="nightStatus" class="night-status"></div>
+      <div id="mafiaTalk" class="mafia-talk hidden">
+        <div class="mafia-talk-label">동료에게 몰래 신호 보내기</div>
+        <div id="mafiaEmotes" class="emote-row"></div>
+      </div>
+    </section>
+
+    <!-- 유령 -->
+    <section id="scrGhost" class="screen ghost-screen hidden">
+      <div class="ghost-main">
+        <div class="ghost-card energy-card">
+          <div class="gc-title">영혼 에너지</div>
+          <div id="energy" class="energy"></div>
+          <p class="gc-hint">구슬 모으기로 에너지를 모아서 유령 능력을 써 보세요.</p>
+        </div>
+        <div class="ghost-card game-card">
+          <div class="gc-row">
+            <div class="gc-title">영혼 구슬 모으기</div>
+            <div id="gameScore" class="game-score"></div>
+          </div>
+          <div id="orbField" class="orb-field">
+            <div id="orbIntro" class="orb-intro">
+              <p>20초 동안 떠오르는 <b>노란 구슬</b>을 눌러요. 반짝이는 <b>금구슬</b>은 3점, <b>보라 구슬</b>은 −2점!</p>
+              <p id="rewardText" class="gc-hint"></p>
+              <button id="gameStart" class="btn primary" type="button">시작</button>
+            </div>
+          </div>
+        </div>
+        <div class="ghost-card">
+          <div class="gc-title">유령 능력</div>
+          <div id="powers" class="powers"></div>
+          <ul id="peekList" class="peek-list"></ul>
+        </div>
+        <div class="ghost-card">
+          <div class="gc-title">관전 예측</div>
+          <p id="predictDesc" class="gc-hint"></p>
+          <div id="predictGrid" class="mini-grid"></div>
+        </div>
+      </div>
+      <div class="ghost-chat-slot"></div>
+    </section>
+
+    <!-- 게임 끝 -->
+    <section id="scrEnd" class="screen end-screen hidden"></section>
+  </main>
+
+  <!-- 결과 연출 -->
+  <div id="fx" class="fx hidden" role="dialog" aria-live="assertive"></div>
+  <!-- 내 직업 / 고르기 창 -->
+  <div id="sheet" class="sheet hidden" role="dialog"><div id="sheetBody" class="sheet-body"></div></div>
   <div id="toast" class="toast" role="status"></div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/common.js"></script>
+  <script src="/avatar.js"></script>
+  <script src="/emotes.js"></script>
+  <script src="/sound.js"></script>
   <script src="/student.js"></script>
 </body>
 </html>
